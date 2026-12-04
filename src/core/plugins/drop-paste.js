@@ -44,8 +44,8 @@ function isImageValid(node) {
 // Convert an HTML string into a ProseMirror Slice using the current schema
 function htmlToSlice(html) {
 	const parser = PMDOMParser.fromSchema(schema);
-	const container = document.createElement('div');
-	container.innerHTML = html;
+	// Parse in a separate document, where images don't load and event handlers don't run
+	const container = new DOMParser().parseFromString(html, 'text/html').body;
 	// Use parseSlice to preserve inline structure where appropriate
 	return parser.parseSlice(container, { preserveWhitespace: true });
 }

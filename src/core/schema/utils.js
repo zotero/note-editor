@@ -77,17 +77,13 @@ export function buildToHTML(schema) {
 
 export function buildFromHTML(schema) {
 	return function (html, slice) {
-		let domNode = document.createElement('div');
-		domNode.innerHTML = html;
-		let fragment = document.createDocumentFragment();
-		while (domNode.firstChild) {
-			fragment.appendChild(domNode.firstChild);
-		}
+		// Parse in a separate document, where images don't load and event handlers don't run
+		let body = new window.DOMParser().parseFromString(html, 'text/html').body;
 		if (slice) {
-			return DOMParser.fromSchema(schema).parseSlice(fragment);
+			return DOMParser.fromSchema(schema).parseSlice(body);
 		}
 		else {
-			return DOMParser.fromSchema(schema).parse(fragment);
+			return DOMParser.fromSchema(schema).parse(body);
 		}
 	};
 }

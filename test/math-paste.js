@@ -15,10 +15,11 @@ describe('Math paste', () => {
 	let globals;
 
 	beforeEach(() => {
-		globals = { window: global.window, document: global.document };
+		globals = { window: global.window, document: global.document, DOMParser: global.DOMParser };
 		dom = new JSDOM('<!doctype html><body></body>');
 		global.window = dom.window;
 		global.document = dom.window.document;
+		global.DOMParser = dom.window.DOMParser;
 		view = new EditorView(document.body, {
 			state: EditorState.create({ schema, plugins: [markdownParser(), dropPaste({})] }),
 			handleScrollToSelection: () => true

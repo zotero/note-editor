@@ -264,6 +264,38 @@ export function formatCitation(citation) {
 	return citation.citationItems.map(x => formatCitationItem(x)).join('; ');
 }
 
+/**
+ * Append a string that can contain Zotero rich-text markup (e.g., an item title with <i>) to
+ * an element, keeping only formatting elements without attributes and turning everything else
+ * into text
+ */
+export function appendRichText(parent, html) {
+	const FORMATTING_ELEMENTS = ['B', 'I', 'EM', 'STRONG', 'SUB', 'SUP'];
+	let doc = parent.ownerDocument;
+	let walk = (source, target) => {
+		for (let node of source.childNodes) {
+			if (node.nodeType === Node.TEXT_NODE) {
+				target.append(doc.createTextNode(node.nodeValue));
+			}
+			else if (node.nodeType === Node.ELEMENT_NODE) {
+				let child = target;
+				if (FORMATTING_ELEMENTS.includes(node.nodeName)) {
+					child = doc.createElement(node.nodeName.toLowerCase());
+				}
+				else if (node.nodeName === 'SPAN' && node.style.fontVariant === 'small-caps') {
+					child = doc.createElement('span');
+					child.style.fontVariant = 'small-caps';
+				}
+				walk(node, child);
+				if (child !== target) {
+					target.append(child);
+				}
+			}
+		}
+	};
+	walk(new DOMParser().parseFromString(html, 'text/html').body, parent);
+}
+
 
 import {
 	findParentNode,

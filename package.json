@@ -7,6 +7,7 @@
 		"build:web": "webpack --node-env production --config-name web",
 		"build:zotero": "webpack --node-env production --config-name zotero",
 		"build:ios": "webpack --node-env production --config-name ios",
+		"build:android": "webpack --node-env production --config-name android",
 		"start": "webpack serve --node-env development --config-name dev",
 		"test": "mocha --require ./test/register.cjs",
 		"test:watch": "mocha --require ./test/register.cjs -w"

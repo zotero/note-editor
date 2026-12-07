@@ -35,7 +35,7 @@ function CitationPopup({ parentRef, citationState, viewMode }) {
 				<div className="icon"><IconUndo/></div>
 				<div className="title">{l10n.getString('note-editor-show-item')}</div>
 			</button>
-			{!['ios', 'web'].includes(viewMode) && <button onClick={handleEdit}>
+			{!['ios', 'android', 'web'].includes(viewMode) && <button onClick={handleEdit}>
 				<div className="icon"><IconBlockquote/></div>
 				<div className="title">{l10n.getString('note-editor-edit-citation')}</div>
 			</button>}

@@ -223,7 +223,7 @@ class EditorCore {
 					placeholder({
 						text: options.placeholder
 					}),
-					...((this.readOnly || this.disableDrag || options.mode === 'ios') ? [] : [drag()]),
+					...((this.readOnly || this.disableDrag || ['ios', 'android'].includes(options.mode)) ? [] : [drag()]),
 					tableEditing(),
 					history(),
 					markdownSerializer(),
@@ -276,8 +276,8 @@ class EditorCore {
 						that.update(true);
 					}
 					else {
-						if (that.options.mode === 'ios') {
-							// Don't use debounce as the iOS app does it by itself
+						if (['ios', 'android'].includes(that.options.mode)) {
+							// Don't use debounce as the iOS and Android apps do it by themselves
 							that.update();
 						}
 						else {

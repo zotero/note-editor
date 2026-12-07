@@ -6,12 +6,37 @@ import Editor from './ui/editor';
 import EditorCore from './core/editor-core';
 
 let currentInstance = null;
+let port = null;
+
+// The Android app hands over a MessagePort through window.postMessage('initPort', ports).
+// Everything sent to the app goes through that port as { handlerName, message }.
+function sendToPort(handlerName, message) {
+	if (!port) {
+		return;
+	}
+	port.postMessage(JSON.stringify({ handlerName, message }));
+}
+
+function log(message) {
+	sendToPort('logHandler', message);
+}
+
+function decodeBase64(base64) {
+	const text = atob(base64);
+	const length = text.length;
+	const bytes = new Uint8Array(length);
+	for (let i = 0; i < length; i++) {
+		bytes[i] = text.charCodeAt(i);
+	}
+	return new TextDecoder().decode(bytes);
+}
 
 class EditorInstance {
 	constructor(options) {
 		window._currentEditorInstance = this;
 		this.instanceID = options.instanceID;
 		this._readOnly = options.readOnly;
+		this._showIndentButtons = options.showIndentButtons;
 		this._editorCore = null;
 		this._reactRoot = null;
 
@@ -19,13 +44,13 @@ class EditorInstance {
 	}
 
 	_postMessage(message) {
-		// window.parent.postMessage({ instanceID: this.instanceID, message }, '*');
-		window.webkit.messageHandlers.textHandler.postMessage({ instanceID: this.instanceID, message });
+		sendToPort('messageHandler', message);
 	}
 
 	_init(value) {
 		this._editorCore = new EditorCore({
 			value,
+			mode: 'android',
 			readOnly: this._readOnly,
 			unsaved: false,
 			placeholder: '',
@@ -40,7 +65,7 @@ class EditorInstance {
 				this._postMessage({ action: 'unsubscribe', id, type });
 			},
 			onImportImages: (images) => {
-				// this._postMessage({ action: 'importImages', images });
+				this._postMessage({ action: 'importImages', images });
 			},
 			onUpdate: () => {
 				let data = this._editorCore.getData();
@@ -88,6 +113,7 @@ class EditorInstance {
 				readOnly={this._readOnly}
 				disableUI={false}
 				enableReturnButton={false}
+				showIndentButtons={this._showIndentButtons}
 				viewMode="android"
 				showUpdateNotice={this._editorCore.unsupportedSchema}
 				editorCore={this._editorCore}
@@ -101,70 +127,56 @@ class EditorInstance {
 				}}
 			/>
 		);
-		window.addEventListener('message', this._messageHandler);
-		this._postMessage({ action: 'initialized' });
+		this._postMessage({ action: 'readerInitialized' });
 	}
 
 	uninit() {
-		window.removeEventListener('message', this._messageHandler);
 		this._reactRoot.unmount();
-	}
-
-	_messageHandler = (event) => {
-		if (event.data.instanceID !== this.instanceID) {
-			return;
-		}
-
-		let message = event.data.message;
-		switch (message.action) {
-			case 'notifySubscription': {
-				let { id, data } = message;
-				this._editorCore.provider.notify(id, data);
-				return;
-			}
-			case 'forceSave': {
-				let data = this._editorCore.getData(true);
-				this._postMessage({ action: 'update', value: data ? data.html : null });
-				return;
-			}
-			// case 'setCitation': {
-			// 	let { nodeID, citation, formattedCitation } = message;
-			// 	this._editorCore.setCitation(nodeID, citation, formattedCitation);
-			// 	return;
-			// }
-			// case 'updateCitationItems': {
-			// 	let { citationItems } = message;
-			// 	this._editorCore.updateCitationItems(citationItems);
-			// 	return;
-			// }
-			// case 'attachImportedImage': {
-			// 	let { nodeID, attachmentKey } = message;
-			// 	this._editorCore.attachImportedImage(nodeID, attachmentKey);
-			// 	return;
-			// }
-			// case 'insertHTML': {
-			// 	let { pos, html } = message;
-			// 	this._editorCore.insertHTML(pos, html);
-			// 	return;
-			// }
-		}
 	}
 }
 
-window.addEventListener('message', function (e) {
-	console.log('message', e.data)
-	let message = e.data.message;
-	let instanceID = e.data.instanceID;
-
-	if (message.action === 'init') {
-		// console.log('Initializing a new instance', message);
-		if (currentInstance) {
-			currentInstance.uninit();
-		}
-
-		currentInstance = new EditorInstance({ instanceID, ...message });
+window.addEventListener('message', (event) => {
+	if (event.data === 'initPort' && event.ports && event.ports.length) {
+		port = event.ports[0];
+		sendToPort('messageHandler', { action: 'initialized' });
 	}
 });
 
+// Called by the app, with a base64 encoded JSON payload: { value, readOnly, showIndentButtons }
+window.start = encodedMessage => {
+	let message = JSON.parse(decodeBase64(encodedMessage));
+	if (currentInstance) {
+		currentInstance.uninit();
+	}
+	currentInstance = new EditorInstance({ instanceID: 1, ...message });
+};
 
-window.webkit.messageHandlers.textHandler.postMessage({ action: 'initialized' }, '*');
+window.attachImportedImage = encodedMessage => {
+	if (!currentInstance) {
+		return;
+	}
+	let message = JSON.parse(decodeBase64(encodedMessage));
+	let { nodeID, attachmentKey } = message;
+	log('Attach imported node: ' + nodeID + '; key: ' + attachmentKey);
+	currentInstance._editorCore.attachImportedImage(nodeID, attachmentKey);
+};
+
+window.notifySubscription = encodedMessage => {
+	if (!currentInstance) {
+		return;
+	}
+	let message = JSON.parse(decodeBase64(encodedMessage));
+	let { id, data } = message;
+	log('Notify subscription: ' + id);
+	currentInstance._editorCore.provider.notify(id, data);
+};
+
+// Flushes unsent changes. Always answers with an `update` message (value is null when there is nothing
+// to save), so the app can wait for the answer before it leaves the screen.
+window.forceSave = () => {
+	if (!currentInstance) {
+		return;
+	}
+	let data = currentInstance._editorCore.getData(true);
+	currentInstance._postMessage({ action: 'update', value: data ? data.html : null });
+};

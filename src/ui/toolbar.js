@@ -140,7 +140,7 @@ function Toolbar({
 					title={l10n.getString('note-editor-insert-link')}
 					onClick={() => linkState.toggle()}
 				/>
-				{['ios', 'web'].includes(viewMode) && <AlignDropdown menuState={menuState}/>}
+				{['ios', 'android', 'web'].includes(viewMode) && <AlignDropdown menuState={menuState}/>}
 				{showIndentButtons && <Button
 					className="toolbar-button-outdent"
 					icon={<IconOutdent/>}
@@ -153,12 +153,12 @@ function Toolbar({
 					title={l10n.getString('note-editor-increase-indent')}
 					onClick={() => menuState.indent.run()}
 				/>}
-				{!['ios', 'web'].includes(viewMode) && <Button
+				{!['ios', 'android', 'web'].includes(viewMode) && <Button
 					icon={<IconCitation/>}
 					title={l10n.getString('note-editor-insert-citation')}
 					onClick={() => citationState.insertCitation()}
 				/>}
-				{['ios', 'web'].includes(viewMode) && <InsertDropdown
+				{['ios', 'android', 'web'].includes(viewMode) && <InsertDropdown
 					isAttachmentNote={isAttachmentNote}
 					onInsertTable={onInsertTable}
 					onInsertMath={onInsertMath}
@@ -172,7 +172,7 @@ function Toolbar({
 				/>
 			</div>
 			<div className="end">
-				{!['ios', 'web'].includes(viewMode) && (hasNoteOptions || hasContentOptions) && (
+				{!['ios', 'android', 'web'].includes(viewMode) && (hasNoteOptions || hasContentOptions) && (
 					<Dropdown
 						className="more-dropdown"
 						icon={<IconMore />}

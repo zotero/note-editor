@@ -66,14 +66,16 @@
 // Android phones are commonly 360 CSS pixels wide, which is too narrow for the indentation buttons with the
 // usual spacing and the empty start element. Drop those so that the buttons stay on the single fixed-height
 // toolbar row.
-@media (max-width: 380px) {
-	.toolbar-indent-buttons {
-		.start {
-			width: 0;
-		}
+@if $platform == 'android' {
+	@media (max-width: 380px) {
+		.toolbar-indent-buttons {
+			.start {
+				width: 0;
+			}
 
-		.middle > :not(:first-child) {
-			margin-left: 0;
+			.middle > :not(:first-child) {
+				margin-left: 0;
+			}
 		}
 	}
 }

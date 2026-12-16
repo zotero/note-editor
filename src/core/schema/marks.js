@@ -1,4 +1,4 @@
-import { HIGHLIGHT_COLORS } from './colors';
+import { HIGHLIGHT_COLORS, normalizeColor } from './colors';
 
 export default {
 	strong: {
@@ -108,9 +108,8 @@ export default {
 			{
 				style: 'background-color',
 				getAttrs: value => {
-					let color = value;
+					let color = normalizeColor(value);
 					if (color) {
-						color = color.toLowerCase();
 						// Add 50% opacity if it has one of highlight colors
 						if (HIGHLIGHT_COLORS.map(x => x[1].slice(0, 7)).includes(color)) {
 							color += '80';
@@ -121,7 +120,7 @@ export default {
 			},
 			{
 				style: 'background',
-				getAttrs: value => value.split(' ').length === 1 ? { color: value } : false
+				getAttrs: value => value.split(' ').length === 1 ? { color: normalizeColor(value) } : false
 			}
 		],
 		toDOM: mark => ['span', { style: `background-color: ${mark.attrs.color}` }, 0]

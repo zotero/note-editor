@@ -58,9 +58,14 @@ function Toolbar({
 		|| underlineColorState.state.canApplyAnnotationColors;
 	const canRemoveAnnotationColors = highlightColorState.state.canRemoveAnnotationColors
 		|| underlineColorState.state.canRemoveAnnotationColors;
+	// On Android the more menu only offers the annotation colors options, as citations can't be
+	// inserted there
+	const isAndroid = viewMode === 'android';
+	const canAddCitations = !isAndroid && citationState.state.canAddCitations;
+	const canRemoveCitations = !isAndroid && citationState.state.canRemoveCitations;
 	const hasNoteOptions = canShowNote || canOpenNote;
 	const hasContentOptions = canApplyAnnotationColors || canRemoveAnnotationColors
-		|| citationState.state.canAddCitations || citationState.state.canRemoveCitations;
+		|| canAddCitations || canRemoveCitations;
 	const toolbarRef = useRef(null);
 	const lastFocusedIndex = useRef(0);
 
@@ -172,7 +177,7 @@ function Toolbar({
 				/>
 			</div>
 			<div className="end">
-				{!['ios', 'android', 'web'].includes(viewMode) && (hasNoteOptions || hasContentOptions) && (
+				{!['ios', 'web'].includes(viewMode) && (hasNoteOptions || hasContentOptions) && (
 					<Dropdown
 						className="more-dropdown"
 						icon={<IconMore />}
@@ -218,7 +223,7 @@ function Toolbar({
 								{l10n.getString('note-editor-remove-annotation-colors')}
 							</button>
 						)}
-						{citationState.state.canAddCitations && (
+						{canAddCitations && (
 							<button
 								className="option"
 								onClick={() => citationState.state.addCitations()}
@@ -226,7 +231,7 @@ function Toolbar({
 								{l10n.getString('note-editor-add-citations')}
 							</button>
 						)}
-						{citationState.state.canRemoveCitations && (
+						{canRemoveCitations && (
 							<button
 								className="option"
 								onClick={() => citationState.state.removeCitations()}
